@@ -1,18 +1,18 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: POCO F3 Port <port@localhost>
 Date: Fri, 8 Aug 2026 00:00:00 +0800
-Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1.0)
+Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.3.0)
 
 ---
  arch/arm64/boot/dts/qcom/sm8250-xiaomi-alioth.dts   | 1344 +++++++++++++++++++++++++++++
  arch/arm64/boot/dts/qcom/Makefile                   |    1 +
- drivers/gpu/drm/panel/panel-samsung-ams667xx01.c     |  522 +++++++++++++
- drivers/gpu/drm/panel/Kconfig                       |   11 +
+ drivers/gpu/drm/panel/panel-samsung-ams667xx01.c     |  521 +++++++++++++
+ drivers/gpu/drm/panel/Kconfig                       |   10 +
  drivers/gpu/drm/panel/Makefile                      |    1 +
  drivers/input/touchscreen/ft8756.c                   |  635 +++++++++++++++
- drivers/input/touchscreen/Kconfig                   |   12 +
+ drivers/input/touchscreen/Kconfig                   |   13 +
  drivers/input/touchscreen/Makefile                  |    1 +
- 8 files changed, 2527 insertions(+)
+ 8 files changed, 2526 insertions(+)
 ---
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/sm8250-xiaomi-alioth.dts
@@ -1364,7 +1364,7 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
 \ No newline at end of file
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -360,6 +360,7 @@
+@@ -376,6 +376,7 @@
  dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-xiaomi-enuma.dtb
  dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-xiaomi-pipa-csot.dtb
  dtb-$(CONFIG_ARCH_QCOM)	+= sm8250-xiaomi-pipa-tianma.dtb
@@ -1374,7 +1374,7 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
  dtb-$(CONFIG_ARCH_QCOM)	+= sm8350-mtp.dtb
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-samsung-ams667xx01.c
-@@ -0,0 +1,522 @@
+@@ -0,0 +1,521 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +// Copyright (c) 2025 Vitalii Skorkin <nikroksm@mail.ru>
 +
@@ -1629,7 +1629,7 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
 +	.lanes = 4,
 +	.format = MIPI_DSI_FMT_RGB888,
 +	.mode_flags = MIPI_DSI_MODE_VIDEO_BURST | MIPI_DSI_CLOCK_NON_CONTINUOUS |
-+				MIPI_DSI_MODE_LPM,
++		      MIPI_DSI_MODE_LPM | MIPI_DSI_MODE_DSC_ALL_SLICES_IN_PKT,
 +	.init_sequence = alioth_init_sequence,
 +	.dsc = &alioth_dsc_config,
 +};
@@ -1857,7 +1857,6 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
 +	dsi->mode_flags = ctx->desc->mode_flags;
 +
 +	dsi->dsc = ctx->desc->dsc;
-+	dsi->dsc_slice_per_pkt = 2;
 +
 +	ret = devm_mipi_dsi_attach(dev, dsi);
 +	if (ret < 0) {
@@ -1899,7 +1898,7 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
 +MODULE_LICENSE("GPL");
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
-@@ -807,6 +807,16 @@
+@@ -923,6 +923,16 @@
  	  Say Y or M here if you want to enable support for the
  	  Samsung AMS639RQ08 FHD Plus (2340x1080@60Hz) CMD mode panel.
  
@@ -1918,8 +1917,8 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
  	depends on GPIOLIB && OF && REGULATOR
 --- a/drivers/gpu/drm/panel/Makefile
 +++ b/drivers/gpu/drm/panel/Makefile
-@@ -80,6 +80,7 @@
- obj-$(CONFIG_DRM_PANEL_RONBO_RB070D30) += panel-ronbo-rb070d30.o
+@@ -90,6 +90,7 @@
+ obj-$(CONFIG_DRM_PANEL_SAMSUNG_AMB655X) += panel-samsung-amb655x.o
  obj-$(CONFIG_DRM_PANEL_SAMSUNG_AMS581VF01) += panel-samsung-ams581vf01.o
  obj-$(CONFIG_DRM_PANEL_SAMSUNG_AMS639RQ08) += panel-samsung-ams639rq08.o
 +obj-$(CONFIG_DRM_PANEL_SAMSUNG_AMS667XX01) += panel-samsung-ams667xx01.o
@@ -2567,7 +2566,7 @@ Subject: [PATCH] Added POCO F3 dts, panel and touchscreen drivers (ported to 7.1
 \ No newline at end of file
 --- a/drivers/input/touchscreen/Kconfig
 +++ b/drivers/input/touchscreen/Kconfig
-@@ -986,6 +986,19 @@
+@@ -1009,6 +1009,19 @@
  	  To compile this driver as a module, choose M here: the
  	  module will be called fsl-imx25-tcq.
  

@@ -2,12 +2,12 @@ _mode=cross
 _nodeps=true
 pkgbase=linux-sm8250-alioth
 pkgname=("$pkgbase" "$pkgbase-headers")
-pkgver=7.2.0
-pkgrel=5
+pkgver=7.3.0
+pkgrel=1
 pkgdesc="Qualcomm SM8250 kernel for Xiaomi alioth (HyperOS memory layout)"
 _arches=specific
 arch=(aarch64)
-url="https://gitlab.postmarketos.org/soc/qualcomm-sm8250/linux"
+url="https://gitlab.nura.eco/soc/qualcomm-sm8250/linux"
 license=(GPL-2.0-only)
 depends=(coreutils kmod mkinitcpio)
 makedepends=(bc bison flex clang llvm lld libelf openssl pahole python kmod cpio dtc)
@@ -28,9 +28,9 @@ source=(
     90-linux.hook
 )
 sha512sums=(
-    26d48ebd04c43e993bd00f9c055d40daf87b4919332c974e3c0db236135b522415e3dcf4b512e4028cc42da63fe4639991c3870bcb977967846db590a0b950b7
-    fad174b4e13fd5562c4be324ade4e516fc6e698b92200c62e939df1938880bc8df7546467926f94baa3e2f81b964f5a310a93f0ff548cc99ec96bbfeae1d4369
-    2709b04e0ff872e7b4f951826bdf10d439e8b554fbba59a57920cc3b6737f1f5e952f76025f2f4b40b881d36b60ef0d61d45a4d406040c312fb507b9ffbad418
+    a8f05618a6e3dca7972c2367901771279ef323b1c4b87f74fc2f9faef5934fe68d8e86c149296cefc340cbdc9af15e34a8283d92da71e1887efb6bac4bb6010c
+    20782410081c245c10a0cdb378605d7e95a8663047cfbf438e7d0c5e9da6956d78fe33fc09872ee06d6152030222407f03cb5b52b5d80637f49ee99ad84e82e0
+    174d3e12f8e355e8108c9982bea43bcb2012d30903f0767d5d0038f4c708d167b8fca8d5c749965efd91d871abdce456549d48e7e8227f0e46fd06804cf95e5f
     64472e69df200f2571bb20a0ebeda92cb19f9acf5bffb0f78b447066b1187ed2ff453ddc76256663abaa506cb88dfe2f901e7fde361e3e6729f3fc7342cde30b
     84f0858efe4aab4deaf65ceee9201c66e2908dff5231c118ababdaa6d3abffaf40722c3086bf27da2622d289770289cd8f6047ccec8de08a76f3df5e763087c7
     bb4c27ef238a8ad690d135971d8ddd47a4d5f6d6a35ddd37e08b3e0a7be734414314403cb9a55968f2af4f6bfb080c9180a58a757696c81192d19451945f71f6
@@ -51,10 +51,8 @@ prepare() {
     patch -Np1 -i "$srcdir/0002-alioth-hyperos-firmware-memory-layout.patch"
     patch -Np1 -i "$srcdir/0002-Disable-panel-and-touchscreen.patch"
     patch -Np1 -i "$srcdir/0003-alioth-connect-usb-vbus-supply.patch"
-    cp "$srcdir/config-postmarketos-qcom-sm8250-alioth.aarch64" .config
-    cat ../extra_config >>.config
-    echo 'CONFIG_NETFILTER_XT_CONNMARK=m' >>.config
-    echo 'CONFIG_NETFILTER_XT_SET=m' >>.config
+    scripts/kconfig/merge_config.sh -m \
+        "$srcdir/config-postmarketos-qcom-sm8250-alioth.aarch64" "$srcdir/extra_config"
     make ARCH=arm64 LLVM=1 olddefconfig
 }
 
