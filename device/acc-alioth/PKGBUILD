@@ -1,0 +1,36 @@
+_mode=cross
+_nodeps=true
+pkgname=acc-alioth
+pkgver=1.0.0
+pkgrel=2
+pkgdesc="Battery charge limit daemon and status tool for Xiaomi Alioth"
+_arches=specific
+arch=(aarch64)
+license=(MIT)
+depends=(bash coreutils gawk grep sed systemd util-linux)
+backup=(etc/acc.conf)
+source=(
+    acc
+    accd
+    acc.conf
+    acc.service
+    test.sh
+)
+sha512sums=(
+    98f1fde8798efc6767b49ae42123aaf73dd34327e8c94889f6791eb020144a165068da5b614b07824c58f28078c9502b91af97ba9ef98553afbdc56b9d2b6b4d
+    5f3d3a0fe952257a508de749032050d546c2313c18cf84bd55ddbcf867cfe65f625f204285ce03090a3b61dc5100d29ea61289674ba8b46386f6d4c8a6af3d41
+    2e5f78394faa3e7010409e8931426f06ae88647ffc2541a9b6224322118768f897c14bb2d1418c2593423b23d7bde4952c928dafe283d40ef2c5386c75b01030
+    155c0848d1b75cfa9dca785c0d7a7eec18cb45b3a3186e63fab4f997ab2c26c9bed7a2ca0bf6f04fcd5b2252f3fe48ab5db211c0df439f80cea143d47ccf3073
+    aa71463c06b197345d055fbab23a06bb06b735ba26993272504839656c029adf5465774925e058e8dca43ca61a40892616eb89d9bab91b26c9b5971b2c0f816b
+)
+
+check() {
+    sh "$srcdir/test.sh"
+}
+
+package() {
+    install -Dm755 "$srcdir/acc" "$pkgdir/usr/bin/acc"
+    install -Dm755 "$srcdir/accd" "$pkgdir/usr/bin/accd"
+    install -Dm644 "$srcdir/acc.conf" "$pkgdir/etc/acc.conf"
+    install -Dm644 "$srcdir/acc.service" "$pkgdir/usr/lib/systemd/system/acc.service"
+}

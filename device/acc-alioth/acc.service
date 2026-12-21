@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep battery between resume_capacity%% and suspend_capacity%%
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/accd
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

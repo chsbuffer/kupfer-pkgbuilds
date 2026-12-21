@@ -1,0 +1,86 @@
+#!/bin/sh
+# accd - keep battery between resume_capacity and suspend_capacity.
+# Config: /etc/acc.conf
+
+CONFIG=/etc/acc.conf
+BEHAVIOUR=/sys/class/power_supply/pm8150b-charger/charge_behaviour
+CAPACITY=/sys/class/power_supply/qcom-battery/capacity
+
+interval=30
+resume_capacity=20
+suspend_capacity=50
+suspend_behaviour=inhibit-charge
+
+[ -f "$CONFIG" ] && . "$CONFIG"
+
+case "$suspend_behaviour" in
+  inhibit-charge|force-discharge) ;;
+  *) echo "accd: invalid suspend_behaviour in $CONFIG" >&2; exit 1 ;;
+esac
+
+for v in "$interval" "$resume_capacity" "$suspend_capacity"; do
+  case "$v" in
+    ''|*[!0-9]*)
+      echo "accd: invalid value '$v' in $CONFIG" >&2
+      exit 1
+      ;;
+  esac
+done
+[ "$interval" -gt 0 ] && [ "$resume_capacity" -lt "$suspend_capacity" ] && [ "$suspend_capacity" -le 100 ] || {
+  echo "accd: require interval > 0 and 0 <= resume_capacity < suspend_capacity <= 100" >&2
+  exit 1
+}
+
+log() { logger -t accd "$@" || echo "accd: $*" >&2; }
+
+# sysfs brackets the selected mode, e.g. "auto [inhibit-charge] force-discharge".
+read_behaviour() {
+  behaviour=$(sed -n 's/^[^][]*\[\([^][]*\)\][^][]*$/\1/p' "$BEHAVIOUR") || return 1
+  case "$behaviour" in
+    auto|inhibit-charge|force-discharge) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+behaviour_held=0
+poll() {
+  IFS= read -r cap < "$CAPACITY" || return 1
+  case "$cap" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  [ "$cap" -le 100 ] || return 1
+  read_behaviour || return 1
+  if [ "$cap" -le "$resume_capacity" ]; then
+    if [ "$behaviour" != auto ]; then
+      echo auto > "$BEHAVIOUR" || return 1
+      log "set charge_behaviour to auto at ${cap}%"
+    fi
+    behaviour_held=0
+  elif [ "$cap" -ge "$suspend_capacity" ] || [ "$behaviour_held" = 1 ]; then
+    # Reapply our hold if the charger reset on reconnect.
+    [ "$behaviour" != "$suspend_behaviour" ] || return 0
+    echo "$suspend_behaviour" > "$BEHAVIOUR" || return 1
+    behaviour_held=1
+    log "set charge_behaviour to $suspend_behaviour at ${cap}%"
+  fi
+}
+
+# Only release a mode that this process set and still owns.
+release_control() {
+  [ "$behaviour_held" = 1 ] || return 0
+  read_behaviour || return 1
+  if [ "$behaviour" = "$suspend_behaviour" ]; then
+    echo auto > "$BEHAVIOUR" || return 1
+  fi
+  behaviour_held=0
+}
+
+trap 'exit 0' INT TERM HUP
+trap 'release_control || log "failed to restore charging on exit"' EXIT
+while :; do
+  if ! poll; then
+    log "cannot read battery or control charger, retrying in ${interval}s"
+    release_control || log "failed to restore charging"
+  fi
+  sleep "$interval"
+done
