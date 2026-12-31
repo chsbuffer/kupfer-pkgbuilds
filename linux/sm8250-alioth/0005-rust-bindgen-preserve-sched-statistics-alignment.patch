@@ -1,0 +1,19 @@
+Subject: [PATCH] rust: bindgen: Preserve sched_statistics alignment
+
+Backport of Linux db75368a8696a63ba83b56ad8420f1e2fe3b32a3 by Peder Bergan.
+With CONFIG_SCHEDSTATS=n, bindgen 0.73.2 loses the alignment of the
+empty stats field in task_struct. Preserve the C layout for Rust Binder.
+
+diff --git a/rust/bindgen_parameters b/rust/bindgen_parameters
+--- a/rust/bindgen_parameters
++++ b/rust/bindgen_parameters
+@@ -26,6 +26,9 @@
+ # warning. We don't need to peek into it anyway.
+ --opaque-type spinlock
+ 
++# Keep the cache-line alignment even when scheduler statistics are disabled.
++--opaque-type sched_statistics
++
+ # enums that appear in indirect function calls should specify a cfi type
+ --newtype-enum lru_status
+ --with-attribute-custom-enum=lru_status='#[cfi_encoding="10lru_status"]'
